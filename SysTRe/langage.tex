@@ -1,0 +1,14 @@
+% --- C temps réel (VxWorks, FreeRTOS, POSIX) pour listings ---
+% Classes de mots-clés : [1] rose · [2] cyan · [3] vert · [4] couleur du thème (API RTOS)
+% (styles dans ../librairie/fiche.sty). Chargé par systre_cheat.tex.
+\lstdefinelanguage{CODE}{
+  sensitive=true, alsoletter={\#},
+  morekeywords=[1]{if,else,for,while,do,return,break,continue,switch,case,default,
+    struct,static,const,volatile},
+  morekeywords=[2]{int,void,char,SEM_ID,TickType_t,STATUS},
+  morekeywords=[3]{printf,perror,NULL,WAIT_FOREVER,NO_WAIT,SEM_Q_PRIORITY,SEM_Q_FIFO,
+    SEM_INVERSION_SAFE,SEM_EMPTY,SEM_FULL,SCHED_FIFO,SCHED_RR,MCL_CURRENT,MCL_FUTURE},
+  morekeywords=[4]{semBCreate,semMCreate,semCCreate,semTake,semGive,taskSpawn,taskDelay,
+    vTaskDelayUntil,xTaskGetTickCount,sched_setscheduler,sched_param,mlockall,chrt},
+  morecomment=[l]{//}, morecomment=[s]{/*}{*/}, morestring=[b]",
+}

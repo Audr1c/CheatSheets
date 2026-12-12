@@ -1,0 +1,198 @@
+% Fiche SysTRe (systèmes temps réel, Phelma SEI) — recto-verso A4 paysage — librairie v2.1
+% Source : cours remasterisé Cours-SysTRe (S. Huet + I. Sander), DS 2020-2021, jeux de révision.
+%   Schémas : draw.io exportés en PDF dans schemas/ (générés par Fiche-SysTRe/schemas/*.py).
+% Compiler : make (ici ou à la racine), ou xelatex systre_cheat.tex — une seule passe suffit
+% Apparence : ../librairie (fiche.sty + theme-systre.tex). Macros de contenu :
+%   colonne[titre][couleur] (3 par page, séparées par \colbreak) · bloc{titre}{cat}
+%   catégories : arch noy it tps sync dead ordo res lin (couleurs et icônes dans le thème)
+%   \fig[fraction]{schéma} · \formule{...} · \hc (hors cours) · code · \V|...|
+%   \sub · \note · \piege · optab · tab3 · compare
+% Après compilation : grep "\[fiche\]" systre_cheat.log (place libre, collisions).
+\documentclass{article}
+\usepackage[systre]{../librairie/fiche}   % apparence : ../librairie (fiche.sty + theme-systre.tex)
+\input{langage}   % coloration syntaxique : \lstdefinelanguage{CODE}
+
+\begin{document}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                  RECTO : NOYAU, TEMPS, SYNCHRONISATION
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\entete{SysTRe}{recto · noyau, temps, synchronisation}
+\noindent
+% ======================= colonne 1 : architectures, noyau =======================
+\begin{colonne}[architectures · noyau][col-a]
+\begin{bloc}{Exécutif, ARINC}{arch}
+\fig{04_executif}
+\note{Ordonnancement calculé hors ligne : trame mineure $f$ (timer) dans un cycle majeur
+$H = \mathrm{ppcm}(T_i)$ ; débordement de trame = faute.}
+\sub{Choix de $f$ \hc}
+$f \ge \max C_i$ \ · \ $f$ divise $H$ \ · \ $2f - \mathrm{pgcd}(f,T_i) \le D_i$
+\fig{04b_arinc653}
+\note{ARINC 653 : cyclique entre partitions, priorités dans la partition ; isolation
+temporelle \emph{et} spatiale.}
+\piege{« pourquoi pas Linux en temps réel strict ? » : la prévisibilité (noyau non
+préemptible, IT masquées, pagination, ordonnanceur équitable), pas la vitesse.}
+\end{bloc}
+
+\begin{bloc}{États µC/OS-II}{noy}
+\fig{01_etats_ucos}
+\note{5 états (pas de « terminé ») ; une seule tâche RUNNING ; l'ordonnanceur est appelé
+à chaque passage en READY.}
+\sub{Changement de contexte}
+Empiler registres, PC, SR sur la pile de la sortante ; SP rangé dans son TCB ; SP de
+l'entrante rechargé, dépilage.
+\end{bloc}
+\end{colonne}\colbreak
+% ======================= colonne 2 : interruptions, temps =======================
+\begin{colonne}[interruptions · temps][col-b]
+\begin{bloc}{Latences d'IT}{it}
+\fig{02_interruption}
+\begin{optab}
+Latence & IT masquées (max) + branchement vecteur \\
+Réponse & latence + sauvegarde contexte + \V|OSIntEnter| \\
+Retour  & \V|OSIntExit| (ordonnanceur) + restauration + RETI \\
+Tâche H & démarre au plus à réponse + ISR + retour
+\end{optab}
+\note{Ex. : $8 + 0{,}4 = 8{,}4$ ; $+2 = 10{,}4$ ; $+5+3 = 18{,}4$ µs.}
+\piege{une ISR est courte et \textbf{jamais bloquante} : give/post oui, take/pend non ;
+pas de rendez-vous tâche↔ISR. Seule la latence \textbf{max} compte.}
+\end{bloc}
+
+\begin{bloc}{Tick et délais}{tps}
+\fig{03_tick}
+\note{\V|delay(n)| : prête entre $(n-1)$ et $n$ ticks après l'appel, puis attend ISR et
+tâches prioritaires. Tick 10 ms : \V|taskDelay(3)| $\to$ 20 à 30 ms ; pour $\ge 30$ ms,
+\V|taskDelay(4)|.}
+\begin{code}
+TickType_t next = xTaskGetTickCount();
+for (;;) {
+  compute();
+  vTaskDelayUntil(&next, T);   // absolute: no drift
+}
+\end{code}
+\end{bloc}
+\end{colonne}\colbreak
+% ======================= colonne 3 : synchronisation =======================
+\begin{colonne}[synchronisation][col-c]
+\begin{bloc}{Concurrence et sémaphores}{sync}
+\fig{05_concurrence}
+\begin{optab}
+1      & exclusion mutuelle (clé, \V|SEM_FULL|) \\
+0      & synchronisation (drapeau, \V|SEM_EMPTY|) \\
+2 × 0  & rendez-vous : give \emph{puis} take \\
+N      & N ressources (compteur)
+\end{optab}
+\note{Binaire : plusieurs give = un seul. Compteur : garde chaque événement. \textbf{Mutex}
+(\V|semMCreate|) : propriétaire, récursif, \V|SEM_INVERSION_SAFE| = héritage (PIP).}
+\begin{code}
+semM = semMCreate(SEM_Q_PRIORITY | SEM_INVERSION_SAFE);
+semTake(semM, WAIT_FOREVER);   // section critique
+p.x = x; p.y = y;              // pas d'appel bloquant
+semGive(semM);
+sem = semBCreate(SEM_Q_PRIORITY, SEM_EMPTY);
+void isr(void) { ack(); semGive(sem); }
+void task(void) {
+  for (;;) { semTake(sem, WAIT_FOREVER); work(); }
+}
+\end{code}
+\piege{VxWorks : \textbf{0 = priorité la plus haute}. \V|p.x != p.y| si préemptée entre
+les deux écritures.}
+\end{bloc}
+
+\begin{bloc}{Interblocage}{dead}
+\fig{06_interblocage}
+\sub{Coffman : les 4 conditions à la fois}
+Exclusion mutuelle · détention et attente · pas de préemption · attente circulaire.
+Supprimer \emph{une} suffit. Graphe à 1 exemplaire : interblocage $\Leftrightarrow$ cycle.
+\begin{code}
+semTake(sem1, WAIT_FOREVER);   // même ordre global
+semTake(sem2, WAIT_FOREVER);   // dans TOUTES les tâches
+\end{code}
+\piege{l'ordre des semGive est sans effet ; PIP n'évite pas l'interblocage, OCPP/ICPP si.}
+\end{bloc}
+\end{colonne}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                  VERSO : ORDONNANCEMENT, RESSOURCES, LINUX
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\entete{SysTRe}{verso · ordonnancement, ressources, Linux}
+\noindent
+% ======================= colonne 4 : ordonnancement =======================
+\begin{colonne}[ordonnancement][col-a]
+\begin{bloc}{RM, EDF, serveur}{ordo}
+\fig{08a_rm_echeance_manquee}
+\fig{08b_edf_ordonnancable}
+\fig{08c_serveur_ajournable}
+\note{Serveur : polling perd son budget si la file est vide ; ajournable le garde (meilleure
+réponse, double impact) ; sporadique : budget rendu à $t_e + T_S$.}
+\end{bloc}
+
+\begin{bloc}{Tests d'ordonnançabilité}{ordo}
+\formule{$U = \sum C_i/T_i$ \qquad $\Delta = \sum C_i/\min(D_i,T_i)$}
+\vspace{1.5mm}
+\formule{Liu-Layland $U_n = n(2^{1/n}-1)$ : 1 · 0,83 · 0,78 · 0,76 · 0,74 … $\to \ln 2 \approx 0{,}69$}
+\vspace{1.5mm}
+\note{$U \le 1$ : \textbf{nécessaire} pour tous les algorithmes.}
+\vspace{1.5mm}
+\begin{coches}{1}
+               & suffisant & égalité \\ \hline
+RM, $D=T$      & $U \le U_n$ & même $T$ : plus petit indice \\
+DM, $D\le T$   & RTA $\downarrow$ & même $D$ : plus petit indice \\
+EDF, $D=T$     & $U \le 1$ (N et S) & même $d$ : garder en cours \\
+EDF, $D<T$     & $\Delta \le 1$ & même $d$ : garder en cours \\
+LST            & comme EDF & même $L$ : en cours, puis plus petit indice
+\end{coches}
+\vspace{2.5mm}
+\formule{RTA (RM, DM, exact) : $R_i = C_i + \sum_{j<i} \left\lceil R_i/T_j \right\rceil C_j \le D_i$}
+\note{$R^0 = C_i$, itérer jusqu'à $R$ stable ; $> D_i$ : échec.}
+\vspace{2.5mm}
+\formule{LST : $L_i(t) = d_i - t - C_{\mathrm{rest},i}(t)$ ; plus petite $L_i$ élue}
+\note{Recalcul des $L_i$ à chaque tick, activation et fin de job.}
+\vspace{2.5mm}
+\piege{$U$ > borne = « ne conclut pas », pas « non ordonnançable » ; borne invalide si $D<T$ ;
+numéroter par \textbf{priorité}, pas par l'indice de l'énoncé.}
+\end{bloc}
+\end{colonne}\colbreak
+% ======================= colonne 5 : ressources =======================
+\begin{colonne}[partage de ressources][col-b]
+\begin{bloc}{Inversion}{res}
+\fig{09a_inversion_priorite}
+\end{bloc}
+
+\begin{bloc}{PIP, OCPP, ICPP}{res}
+\fig{09b_pip_ocpp_icpp}
+\begin{optab}
+NPP  & section critique non préemptible (= \V|taskLock|) \\
+PIP  & le bloqueur hérite de la priorité du bloqué ; chaîne, interblocage possible \\
+OCPP & prise si priorité \textbf{strictement >} plafond système, sinon refus + héritage \\
+ICPP & priorité = plafond dès la \textbf{prise} ; 1 blocage, pas d'interblocage
+\end{optab}
+\note{VxWorks \V|SEM_INVERSION_SAFE| = PIP · POSIX PRIO\_INHERIT = PIP, PRIO\_PROTECT = ICPP.
+Au DS, noter la priorité courante (et $\Pi$ sys.) à chaque instant.}
+\note{Mars Pathfinder (VxWorks, 1997) : inversion non bornée, corrigée en activant l'héritage.}
+\piege{raccourcir une section critique peut faire rater une échéance (anomalie).}
+\end{bloc}
+\end{colonne}\colbreak
+% ======================= colonne 6 : Linux =======================
+\begin{colonne}[Linux temps réel][col-c]
+\begin{bloc}{Classes et files}{lin}
+\fig{07a_classes}
+\fig{07b_files}
+\note{FIFO préemptée = reste en tête ; bloquée puis prête = fin de file.}
+\begin{code}
+struct sched_param p = { .sched_priority = 80 };
+sched_setscheduler(0, SCHED_FIFO, &p);   // chrt -f 80
+\end{code}
+\end{bloc}
+
+\begin{bloc}{Throttling, latences}{lin}
+\fig{07c_rt_throttling}
+\fig{07d_latences}
+\note{Juger sur le \textbf{max} sous charge, jamais la moyenne (\V|cyclictest -p 99 -m|).
+IT : top half + bottom half (softirq avant tout processus) ; PREEMPT\_RT threade les IT.
+Xenomai : Linux = tâche la plus basse du co-noyau ; mode primaire / \textbf{secondaire}.}
+\piege{un processus utilisateur est toujours préemptible, c'est le mode \textbf{noyau} qui ne
+l'est pas ; \V|printf| sous Xenomai = mode secondaire.}
+\end{bloc}
+\end{colonne}
+\end{document}

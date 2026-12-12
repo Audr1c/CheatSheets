@@ -19,6 +19,8 @@
 # ... sauf les documents sources des fiches
 !UVM/AED_SV_UVM_Cheatsheet_20250919.pdf
 !Verilog/VERILOG-CHEATSHEET-.pdf
+# ... et les schémas exportés de draw.io (pas régénérés par make)
+!SysTRe/schemas/*.pdf
 # ... et la version release, publiée par GitHub Actions (tag v*)
 !pdf/*.pdf
 

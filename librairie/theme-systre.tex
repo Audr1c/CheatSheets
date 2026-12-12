@@ -1,0 +1,53 @@
+% Thème SysTRe (systèmes temps réel) : barre bleu nuit #264653, colonnes aux couleurs des
+% tâches des jeux de révision (τ1 orange-rouge, τ2 vert canard, τ4 violet, assombris).
+% La fiche est surtout faite de schémas draw.io exportés en PDF (SysTRe/schemas/), posés
+% par \fig{nom} dans le rythme vertical commun.
+% Utilisé par SysTRe/systre_cheat.tex.
+
+% palette des jeux (même famille que #264653)
+\definecolor{tr-ink}{HTML}{264653}
+\definecolor{tr-t1}{HTML}{E76F51}
+\definecolor{tr-t2}{HTML}{2A9D8F}
+\definecolor{tr-t3}{HTML}{E9C46A}
+\definecolor{tr-t4}{HTML}{9B5DE5}
+\definecolor{tr-bad}{HTML}{C0392B}
+\definecolor{tr-blue}{HTML}{1F5FBF}
+
+% catégories (onglet, sous-titres) et icônes distinctes (lisibles en N&B)
+\colorlet{cat-arch}{tr-ink}          \iconecat{arch}{F1B3}   % architectures       cubes
+\colorlet{cat-noy}{tr-t2!80!black}   \iconecat{noy}{F2DB}    % noyau, états         puce
+\colorlet{cat-it}{tr-t4!80!black}    \iconecat{it}{F0E7}     % interruptions        éclair
+\colorlet{cat-tps}{tr-t2!70!black}   \iconecat{tps}{F017}    % tick, délais         horloge
+\colorlet{cat-sync}{tr-t1!85!black}  \iconecat{sync}{F023}   % sémaphores           cadenas
+\colorlet{cat-dead}{tr-bad}          \iconecat{dead}{F05E}   % interblocage         interdit
+\colorlet{cat-ordo}{tr-t1!85!black}  \iconecat{ordo}{F073}   % ordonnancement       calendrier
+\colorlet{cat-res}{tr-t4!80!black}   \iconecat{res}{F0C1}    % ressources           maillons
+\colorlet{cat-lin}{tr-ink}           \iconecat{lin}{F17C}    % Linux                manchot
+\colorlet{cat}{cat-arch}
+\colorlet{code-kw4}{tr-t2!80!black}  % API VxWorks / POSIX
+
+% couleurs des colonnes (foncées, texte blanc dessus)
+\colorlet{col-a}{tr-t1!80!black}
+\colorlet{col-b}{tr-t2!75!black}
+\colorlet{col-c}{tr-t4!70!black}
+
+% barre d'en-tête
+\colorlet{barre-fond}{tr-ink}
+\colorlet{barre-bord}{tr-ink!70!black}
+\colorlet{barre-sep}{white!60!tr-ink}
+\colorlet{barre-icone}{tr-t3}
+\renewcommand\iconebarre{F2DB}          % puce
+\renewcommand\tailleiconebarre{13}
+\newcommand\carre[1]{{\color{#1}\rule[-0.1ex]{1.4ex}{1.4ex}}}
+\renewcommand\legende{\carre{tr-t1}\,τ1 \ \carre{tr-t2}\,τ2 \ \carre{tr-t3}\,τ3 \
+  {\color{tr-bad}\bfseries ↓}\,échéance \ {\color{tr-bad}////}\,bloqué \
+  {\color{tr-blue}\bfseries→P1}\,hérite \ \leg{tr-t2!80!black}{semTake}}
+
+% --- Schéma draw.io (PDF) sur toute la largeur du bloc, dans le rythme commun (R1) ---
+% \fig{nom} ou \fig[0.9]{nom} (fraction de la largeur)
+\newcommand\fig[2][1]{\fiche@avant\noindent\hfil
+  \includegraphics[width=#1\linewidth]{schemas/#2}\hfil\par\fiche@apres}
+% formule mise en avant, centrée
+\newcommand\formule[1]{\fiche@avant\noindent\hfil{\color{tr-ink}#1}\hfil\par\fiche@apres}
+% mention « hors cours »
+\newcommand\hc{\badge{hors cours}}
