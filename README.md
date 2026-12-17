@@ -1,7 +1,7 @@
 # Fiches résumé
 
 Fiches pratiques imprimables (A4 paysage recto-verso, 3 colonnes par page) en LaTeX :
-C, C++, Git, Python (base et avancé), Verilog, SystemVerilog/UVM, VHDL.
+C, C++, Git, Python (base et avancé), Verilog, SystemVerilog/UVM, VHDL, systèmes temps réel (SysTRe).
 
 ## Compiler
 
